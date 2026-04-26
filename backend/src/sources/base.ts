@@ -15,6 +15,7 @@ export abstract class BaseSource {
     public readonly config: Record<string, unknown>
   ) {}
 
-  abstract fetch(): Promise<FetchedContent[]>;
+  // since: only return articles published after this date (undefined = all)
+  abstract fetch(since?: Date): Promise<FetchedContent[]>;
   abstract validateConfig(): Promise<boolean>;
 }

@@ -27,14 +27,16 @@ export const publishQueue = new Queue("publish", { connection, defaultJobOptions
 
 async function handleIngest(job: Job<IngestJobData>) {
   const { sourceId, sourceType, config: srcConfig } = job.data;
-  const source = buildSource(sourceType, sourceId, srcConfig);
-  const items = await source.fetch();
 
   const [dbSource] = await db.select().from(sources).where(eq(sources.sourceId, sourceId)).limit(1);
   if (!dbSource) {
     console.warn(`[ingest] Source ${sourceId} not in DB`);
     return;
   }
+
+  const source = buildSource(sourceType, sourceId, srcConfig);
+  const since = dbSource.lastPolledAt ?? undefined;
+  const items = await source.fetch(since);
 
   let newCount = 0;
   for (const item of items) {
@@ -47,6 +49,11 @@ async function handleIngest(job: Job<IngestJobData>) {
     if (existing) continue;
 
     const embedding = await generateEmbedding(`${item.title} ${item.body.slice(0, 500)}`);
+
+    if (embedding === null) {
+      console.warn(`[ingest] Skipping article "${item.title}" — embedding generation failed`);
+      continue;
+    }
 
     await db.insert(rawContent).values({
       sourceId: dbSource.id,

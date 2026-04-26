@@ -7,7 +7,8 @@ import { registerSource } from "./registry";
 class ScraperGenericSource extends BaseSource {
   readonly sourceType = "scraper_generic";
 
-  async fetch(): Promise<FetchedContent[]> {
+  // Scrapers don't have reliable publish dates — dedup via externalId instead
+  async fetch(_since?: Date): Promise<FetchedContent[]> {
     const url = this.config["url"] as string;
     const contentSelector = (this.config["content_selector"] as string) ?? "article";
     const titleSelector = (this.config["title_selector"] as string) ?? "h1, h2";

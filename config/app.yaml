@@ -18,10 +18,11 @@ ingestion:
   dedup_window_days: 30
 
 analysis:
-  lookback_days: 7
-  min_content_for_analysis: 5
-  score_threshold: 0.5
-  max_clusters_per_run: 10
+  k: 5
+  representatives_per_cluster: 5
+  min_cluster_size_pct: 0.10
+  silhouette_threshold: 0.5
+  min_content_for_analysis: 100
   schedule_cron: "0 */6 * * *"
 
 embeddings:
