@@ -1,9 +1,3 @@
-function l2normalize(v: number[]): number[] {
-  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
-  if (norm === 0) return v;
-  return v.map((x) => x / norm);
-}
-
 function euclidean(a: number[], b: number[]): number {
   let sum = 0;
   for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
@@ -94,18 +88,18 @@ export interface Cluster {
 }
 
 export function clusterVectors(vectors: number[][], k: number, representativesPerCluster: number): Cluster[] {
-  const normalized = vectors.map(l2normalize);
-  const { assignments, centroids } = kmeans(normalized, k);
-  const scores = computeSilhouetteScores(normalized, assignments, k);
+  // vectors are pre-normalized (L2) at embedding generation time
+  const { assignments, centroids } = kmeans(vectors, k);
+  const scores = computeSilhouetteScores(vectors, assignments, k);
 
   const clusterMap = new Map<number, ClusterMember[]>();
-  for (let i = 0; i < normalized.length; i++) {
+  for (let i = 0; i < vectors.length; i++) {
     const c = assignments[i];
     if (!clusterMap.has(c)) clusterMap.set(c, []);
     clusterMap.get(c)!.push({
       index: i,
       silhouette: scores[i],
-      distanceToCentroid: euclidean(normalized[i], centroids[c]),
+      distanceToCentroid: euclidean(vectors[i], centroids[c]),
     });
   }
 

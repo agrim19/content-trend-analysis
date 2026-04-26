@@ -6,7 +6,7 @@ import { buildSource } from "../sources/registry";
 import { buildPlatform } from "../platforms/registry";
 import { runAnalysisPipeline } from "../analysis/pipeline";
 import { generateDraftsForCluster } from "../drafts/generator";
-import { generateEmbedding } from "../llmClient";
+import { generateEmbedding, isArticleRelevant } from "../llmClient";
 import { config } from "../configManager";
 import type { IngestJobData, AnalysisJobData, GenerationJobData, PublishJobData } from "./jobs";
 
@@ -48,8 +48,13 @@ async function handleIngest(job: Job<IngestJobData>) {
 
     if (existing) continue;
 
-    const embedding = await generateEmbedding(`${item.title} ${item.body.slice(0, 500)}`);
+    const relevant = await isArticleRelevant(item.title, item.body);
+    if (!relevant) {
+      console.log(`[ingest] Skipping irrelevant article: "${item.title}"`);
+      continue;
+    }
 
+    const embedding = await generateEmbedding(`${item.title} ${item.body.slice(0, 500)}`);
     if (embedding === null) {
       console.warn(`[ingest] Skipping article "${item.title}" — embedding generation failed`);
       continue;
@@ -85,17 +90,13 @@ async function handleAnalysis(job: Job<AnalysisJobData>) {
   const runId = await runAnalysisPipeline();
   if (runId === null) return;
 
-  const scoreThreshold = ((config.app()["analysis"] as Record<string, unknown>)?.["score_threshold"] as number) ?? 0.5;
-
   const clusters = await db
     .select()
     .from(trendClusters)
     .where(eq(trendClusters.analysisRunId, runId));
 
   for (const cluster of clusters) {
-    if (cluster.score >= scoreThreshold) {
-      await generationQueue.add("generation", { clusterId: cluster.id, analysisRunId: runId });
-    }
+    await generationQueue.add("generation", { clusterId: cluster.id, analysisRunId: runId });
   }
 }
 

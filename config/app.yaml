@@ -15,7 +15,9 @@ queue:
 
 ingestion:
   batch_size_threshold: 10
-  dedup_window_days: 30
+  relevance_check:
+    enabled: true
+    domain: "RSU vesting, equity compensation, stock options, wealth management, financial planning, portfolio diversification"
 
 analysis:
   k: 5

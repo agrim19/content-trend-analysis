@@ -121,6 +121,54 @@ You don't want 40 clusters — you want a predictable number of high-quality dra
 
 ## Ingest Layer
 
+### Decision: LLM relevance filter per article before embedding generation
+
+**Problem:** Sources like Bloomberg or WSJ cover finance heavily but also general news. Without filtering, irrelevant articles (tech releases, sports, politics) would pollute the embedding space and corrupt clustering.
+
+**Why not keyword filter:**
+Too strict. Keywords like "RSU" or "vesting" would miss relevant articles that don't use those exact terms — e.g. "a founder's equity diluted after Series B" is relevant but contains no RSU keywords. Finance content is contextual, not keyword-driven.
+
+**Why not reference vector similarity:**
+Requires embedding the article first (so you pay for the embedding regardless). Also unreliable for multi-concept domains — combining "RSU", "equity compensation", "wealth management" into one reference sentence creates a blended vector that may not match any single-topic article well.
+
+**Decided approach:**
+One LLM call per article (gpt-4o-mini), returns yes/no on domain relevance. Only survivors get embeddings generated. Cost is negligible (~$0.006 per 500 articles at gpt-4o-mini pricing).
+
+**Why not batch multiple articles per LLM call:**
+Batching doesn't save tokens — total input is identical. It makes the task harder for the LLM (track N articles, return structured JSON with IDs) and introduces more failure modes. One call per article = simpler prompt, reliable yes/no output.
+
+**Why relevance check before embedding (not after):**
+Embedding generation costs money. Filtering first means we never pay for embeddings on irrelevant articles.
+
+---
+
+### Decision: L2 normalize embeddings before storing in DB
+
+After generating an embedding, divide each element by the vector's magnitude so the resulting vector has length = 1 (unit vector). Store the normalized vector.
+
+**Why:** Long articles and short articles about the same topic produce embeddings pointing in the same *direction* but with different *magnitudes* (more text = larger values). K-means with Euclidean distance on un-normalized vectors clusters by magnitude as much as topic. After L2 normalization all vectors have magnitude 1, so only direction matters — and direction = topic similarity.
+
+The `l2normalize` step in `clustering.ts` is removed since vectors from DB are already unit vectors.
+
+---
+
+### Final ingest pipeline
+
+```
+fetch articles (raw text)
+      ↓
+LLM relevance check — 1 call per article, yes/no
+drop "no" articles (no embedding generated)
+      ↓
+generate embedding for survivors
+      ↓
+L2 normalize the vector
+      ↓
+store normalized vector + original raw text in DB
+```
+
+---
+
 ### Decision: lastPolledAt as fetch window, externalId as fallback
 
 Each source in DB stores `lastPolledAt`. Ingest fetches articles published after that timestamp only. After a successful run, `lastPolledAt` is updated.

@@ -26,7 +26,6 @@ export async function callLLM(prompt: string): Promise<string> {
   const model = (llmCfg["model"] as string) ?? "claude-sonnet-4-20250514";
   const maxTokens = (llmCfg["max_tokens"] as number) ?? 4096;
   const temperature = (llmCfg["temperature"] as number) ?? 0.3;
-  const timeout = ((llmCfg["timeout_seconds"] as number) ?? 60) * 1000;
 
   return pRetry(
     async () => {
@@ -66,6 +65,12 @@ export async function callLLM(prompt: string): Promise<string> {
   );
 }
 
+function l2normalize(v: number[]): number[] {
+  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+  if (norm === 0) return v;
+  return v.map((x) => x / norm);
+}
+
 export async function generateEmbedding(text: string): Promise<number[] | null> {
   const embCfg = (config.app()["embeddings"] as Record<string, unknown>) ?? {};
   const provider = (embCfg["provider"] as string) ?? "openai";
@@ -75,11 +80,35 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
     try {
       const client = getOpenAI();
       const resp = await client.embeddings.create({ input: text.slice(0, 8000), model });
-      return resp.data[0].embedding;
+      return l2normalize(resp.data[0].embedding);
     } catch (err) {
       console.warn("[embeddings] Generation failed:", err);
       return null;
     }
   }
   return null;
+}
+
+export async function isArticleRelevant(title: string, body: string): Promise<boolean> {
+  const ingestionCfg = (config.app()["ingestion"] as Record<string, unknown>) ?? {};
+  const relevanceCfg = (ingestionCfg["relevance_check"] as Record<string, unknown>) ?? {};
+
+  if (relevanceCfg["enabled"] === false) return true;
+
+  const domain = (relevanceCfg["domain"] as string) ?? "finance and wealth management";
+
+  const prompt = `You are a content relevance filter for a ${domain} content platform.
+
+Article title: ${title}
+Article excerpt: ${body.slice(0, 400)}
+
+Is this article relevant to ${domain}? Reply with a single word: yes or no.`;
+
+  try {
+    const response = await callLLM(prompt);
+    return response.trim().toLowerCase().startsWith("yes");
+  } catch (err) {
+    console.warn(`[relevance] Check failed for "${title}", defaulting to relevant:`, err);
+    return true;
+  }
 }
