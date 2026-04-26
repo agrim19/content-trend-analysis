@@ -1,0 +1,27 @@
+sources:
+  - source_id: "techcrunch_rss"
+    source_type: "rss_generic"
+    is_active: true
+    poll_interval_seconds: 3600
+    config:
+      url: "https://techcrunch.com/feed/"
+      max_items: 20
+
+  - source_id: "hacker_news_rss"
+    source_type: "rss_generic"
+    is_active: true
+    poll_interval_seconds: 1800
+    config:
+      url: "https://news.ycombinator.com/rss"
+      max_items: 30
+
+  - source_id: "ycombinator_blog"
+    source_type: "scraper_generic"
+    is_active: false
+    poll_interval_seconds: 7200
+    config:
+      url: "https://www.ycombinator.com/blog"
+      content_selector: "article"
+      title_selector: "h1, h2"
+      body_selector: "p"
+      max_items: 10

@@ -1,0 +1,53 @@
+app:
+  name: "Content Ingestion & Distribution System"
+  version: "1.0.0"
+
+queue:
+  redis_url: "${REDIS_URL}"
+  ingest_queue: "ingest"
+  analysis_queue: "analysis"
+  generation_queue: "generation"
+  publish_queue: "publish"
+  dead_letter_queue: "dead_letter"
+  max_retries: 3
+  retry_delay_base_ms: 1000
+  job_timeout_ms: 300000
+
+ingestion:
+  batch_size_threshold: 10
+  dedup_window_days: 30
+
+analysis:
+  lookback_days: 7
+  min_content_for_analysis: 5
+  score_threshold: 0.5
+  max_clusters_per_run: 10
+  schedule_cron: "0 */6 * * *"
+
+embeddings:
+  provider: "openai"
+  model: "text-embedding-3-small"
+  dimensions: 1536
+  batch_size: 100
+
+llm:
+  # Switch between "anthropic" and "openai" — no code changes needed.
+  # Anthropic models: claude-sonnet-4-20250514, claude-opus-4-5, claude-haiku-4-5-20251001
+  # OpenAI models:    gpt-4o, gpt-4o-mini, o3, o4-mini
+  provider: "openai"
+  model: "gpt-4o-mini"
+  max_tokens: 4096
+  temperature: 0.3
+  timeout_seconds: 60
+  max_retries: 3
+  retry_base_delay_seconds: 1.0
+
+scheduling:
+  enabled: true
+  analysis_interval_hours: 6
+  cleanup_interval_hours: 24
+  stale_content_days: 90
+
+logging:
+  level: "INFO"
+  format: "json"

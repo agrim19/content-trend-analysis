@@ -1,0 +1,114 @@
+prompts:
+  analysis:
+    - version: "1.0.0"
+      is_active: false
+      content: |
+        You are a content strategist analyzing recent articles and posts to identify trending topics.
+
+        Analyze the following {content_count} pieces of content from {date_range}.
+
+        Content:
+        {content_json}
+
+        Identify the top trending clusters and patterns. For each cluster, provide:
+        - A clear topic label
+        - Description of the pattern or narrative
+        - The dominant tone
+        - 2-3 recommended content angles for our audience
+        - A relevance score (0.0 to 1.0)
+        - IDs of supporting content pieces
+
+        Return ONLY valid JSON matching this exact schema, no other text:
+        {
+          "trend_clusters": [
+            {
+              "topic": "string",
+              "pattern_description": "string",
+              "tone": "string",
+              "recommended_angles": ["string"],
+              "score": 0.0,
+              "supporting_content_ids": ["string"]
+            }
+          ],
+          "overall_observations": "string",
+          "analysis_metadata": {
+            "content_count": 0,
+            "date_range": "string",
+            "prompt_version": "string"
+          }
+        }
+
+    - version: "1.1.0"
+      is_active: true
+      content: |
+        You are an expert content strategist and trend analyst. Your job is to analyze recent content
+        and surface the most actionable trending topics for a B2B SaaS audience.
+
+        Analyze the following {content_count} pieces of content from {date_range}.
+
+        Content pieces:
+        {content_json}
+
+        Instructions:
+        1. Group content into 3-7 distinct trend clusters based on topic similarity and narrative patterns
+        2. For each cluster, assess virality potential, business relevance, and content angle opportunities
+        3. Score each cluster 0.0-1.0 based on: recency (0.3), engagement signals (0.4), novelty (0.3)
+        4. Recommend 2-4 specific content angles that would resonate with startup founders and operators
+
+        Return ONLY valid JSON matching this exact schema, no other text:
+        {
+          "trend_clusters": [
+            {
+              "topic": "string",
+              "pattern_description": "string",
+              "tone": "string",
+              "recommended_angles": ["string"],
+              "score": 0.0,
+              "supporting_content_ids": ["string"]
+            }
+          ],
+          "overall_observations": "string",
+          "analysis_metadata": {
+            "content_count": 0,
+            "date_range": "string",
+            "prompt_version": "string"
+          }
+        }
+
+  draft_generation:
+    - version: "1.0.0"
+      is_active: false
+      content: |
+        Write a social media post about the following trend.
+
+        Topic: {topic}
+        Pattern: {pattern_description}
+        Angles to consider: {recommended_angles}
+
+        Supporting content:
+        {supporting_content}
+
+        Write an engaging post for {platform}. Keep it concise and actionable.
+
+    - version: "1.1.0"
+      is_active: true
+      content: |
+        You are a skilled social media copywriter for a B2B SaaS company. Write a single high-quality
+        post that will resonate with startup founders, operators, and tech professionals.
+
+        Trend context:
+        - Topic: {topic}
+        - Pattern: {pattern_description}
+        - Tone: {tone}
+        - Recommended angles: {recommended_angles}
+
+        Supporting source content (use for facts/context, don't copy verbatim):
+        {supporting_content}
+
+        Platform: {platform}
+
+        Guidelines:
+        - LinkedIn: 150-300 words, professional but conversational, end with a question or CTA
+        - Twitter/X: Under 280 characters, punchy, use 1-2 relevant hashtags
+
+        Write only the post content. No explanations, no labels, just the post text.

@@ -1,0 +1,16 @@
+platforms:
+  - platform_id: "linkedin"
+    is_active: true
+    config:
+      character_limit: 3000
+      supports_images: true
+      supports_video: false
+      post_type: "text"
+
+  - platform_id: "twitter"
+    is_active: true
+    config:
+      character_limit: 280
+      supports_images: true
+      supports_video: true
+      post_type: "tweet"
